@@ -2,7 +2,7 @@ const hre = require("hardhat");
 
 const [owner] = await hre.ethers.getSigners();
 const MediaNode = await hre.ethers.getContractFactory("MediaNode");
-const mediaNode = await MediaNode.attach("0x5FbDB2315678afecb367f032d93F642f64180aa3");
+const mediaNode = await MediaNode.attach("0x610178da211fef7d417bc0e6fed39f05609ad788");
 
 // Register a node
 await mediaNode.registerMediaNode({

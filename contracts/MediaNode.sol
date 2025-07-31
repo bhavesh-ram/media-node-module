@@ -41,6 +41,17 @@ contract MediaNode {
         uint32 storage_in_gb;
     }
 
+    struct NodeView {
+        string id;
+        address owner;
+        uint256 price_per_hour;
+        string name;
+        string description;
+        string url;
+        bool leased;
+        hardware_specs hardware_specs;
+    }
+
     function registerMediaNode (
         RegisterMediaNodeInput calldata input
     ) public payable returns (Node memory) {
@@ -208,6 +219,24 @@ contract MediaNode {
         delete MediaNodesMap[id];
 
         return 'Deleted Successfully!';
+    }
+
+    function getMediaNode(
+        string calldata id
+    ) public view returns (Node memory) {
+        uint256 index = MediaNodesMap[id];
+        return MediaNodes[index];
+    }
+
+    function getMediaNodes() public view returns (NodeView[] memory) {
+        NodeView[] memory nodes = new NodeView[](MediaNodecount - 1);
+        for (uint256 i = 1; i < MediaNodecount; i++) {
+            Node storage n = MediaNodes[i];
+            nodes[i-1] = NodeView(
+                n.id, n.owner, n.price_per_hour, n.name, n.description, n.url, n.leased, n.hardware_specs
+            );
+        }
+        return nodes;
     }
 
 }
