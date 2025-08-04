@@ -2,7 +2,6 @@
 pragma solidity ^0.8.24;
 
 import {MediaNodeTypes} from "../types/MediaNodeTypes.sol";
-import {Decimal} from "../lib/Math/Decimal.sol";
 
 interface IMediaNodeEvents {
     event MediaNodeUpdated (
@@ -23,7 +22,7 @@ interface IMediaNodeEvents {
     );
     event MediaNodeDeposited (
         uint256 id,
-        Decimal amount,
+        uint256 amount,
         address sender,
         MediaNodeTypes.MediaNodeStatus status
     );

@@ -7,11 +7,12 @@ interface IMediaNodeErrors {
     error MediaNodeNotFound(string id);
     error MediaNodeAlreadyLeased(string id);
     error DepositFailed(string id);
-    error InvalidDepositAmount(uint256 amount);
-    error DepositAmountTooLow(uint256 amount);
+    error InvalidDepositAmount(uint256 amount, uint256 min_deposit);
+    error DepositAmountTooLow(uint256 amount, uint256 min_deposit);
     error UnauthorizedAccess();
     error InvalidMediaNodeFactoryAddress(address mediaNodeFactoryAddress);
     error InvalidAddress(address addr);
     error MediaNodeCurrentlyLeased();
     error RefundFailed();
+    error MediaNodeAlreadyDeleted();
 }

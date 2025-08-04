@@ -41,9 +41,16 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
         _;
     }
 
-    constructor(address _contractOwner, address _mediaNodeImplementation) {
+    modifier isMediaNodeImplementationSet() {
+        require(
+            mediaNodeImplementation != address(0) && _instantiated,
+            IMediaNodeFactoryErrors.MediaNodeImplementationNotSet()
+        );
+        _;
+    }
+
+    constructor(address _contractOwner) {
         contractOwner = _contractOwner;
-        mediaNodeImplementation = _mediaNodeImplementation;
         _instantiated = false;
     }
 
@@ -51,9 +58,15 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
         uint256 creation_fee,
         uint256 min_lease_hours,
         uint256 max_lease_hours,
-        Decimal memory initial_deposit_percentage,
-        uint256 min_deposit
+        uint256 initial_deposit_percentage,
+        uint256 min_deposit,
+        address _mediaNodeImplementation
     ) external onlyOwner isNotInstantiated {
+        if (_mediaNodeImplementation == address(0)) {
+            revert IMediaNodeFactoryErrors.InvalidMediaNodeImplementation();
+        }
+        mediaNodeImplementation = _mediaNodeImplementation;
+
         if (creation_fee == 0) {
             revert IMediaNodeFactoryErrors.InvalidCreationFee(creation_fee);
         }
@@ -63,14 +76,11 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
         if (max_lease_hours == 0) {
             revert IMediaNodeFactoryErrors.InvalidMaxLeaseHours(max_lease_hours);
         }
-        if (initial_deposit_percentage.value == 0) {
+        if (initial_deposit_percentage == 0 || initial_deposit_percentage > 100) {
             revert IMediaNodeFactoryErrors.InvalidInitialDepositPercentage(initial_deposit_percentage);
         }
         if (min_lease_hours > max_lease_hours) {
             revert IMediaNodeFactoryErrors.InvalidMinLeaseHours(min_lease_hours);
-        }
-        if (initial_deposit_percentage.value < 1) {
-            revert IMediaNodeFactoryErrors.InvalidInitialDepositPercentage(initial_deposit_percentage);
         }
         if (min_deposit == 0) {
             revert IMediaNodeFactoryErrors.InvalidMinDeposit(min_deposit);
@@ -92,7 +102,7 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
 
     function registerMediaNode (
         MediaNodeFactoryTypes.NewMediaNodeRegistration calldata input
-    ) public payable {
+    ) public payable isMediaNodeImplementationSet {
         _validateRegistrationInput(input);
         _checkUrlExists(input.url);
         
@@ -102,8 +112,11 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
         MediaNodeTypes.MediaNode memory nodeDetails = _createNodeDetails(input, id, status);
         
         address nodeAddress = _deployAndInitializeNode(nodeDetails);
+        
+        mediaNodeOwnersMap[id] = msg.sender;
+        mediaNodeUrlsMap[input.url] = id;
         mediaNodeContractAddressesMap[id] = nodeAddress;
-        _updateMappings(input.url, msg.sender);
+        mediaNodeCount++;
         
         _transferFunds(nodeAddress);
         
@@ -111,12 +124,14 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
     }
 
     function _validateRegistrationInput(MediaNodeFactoryTypes.NewMediaNodeRegistration calldata input) private view {
+        Decimal memory creation_fee_decimal = DecimalMath.fromNumber(params.creation_fee);
+        Decimal memory amount_decimal = DecimalMath.fromNumber(msg.value);
         Decimal memory min_required_deposit = DecimalMath.div(
-            DecimalMath.fromNumber(params.creation_fee), 
-            params.initial_deposit_percentage
+            creation_fee_decimal, 
+            DecimalMath.fromNumber(params.initial_deposit_percentage)
         );
-        if (DecimalMath.lt(DecimalMath.fromNumber(msg.value), min_required_deposit)) {
-            revert IMediaNodeFactoryErrors.InvalidDeposit(msg.value);
+        if (amount_decimal.value < min_required_deposit.value) {
+            revert IMediaNodeFactoryErrors.InvalidDeposit(msg.value, DecimalMath.floor(min_required_deposit));
         }
         if (bytes(input.name).length == 0) {
             revert IMediaNodeFactoryErrors.InvalidName(input.name);
@@ -161,7 +176,7 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
     ) private view returns (MediaNodeTypes.MediaNode memory) {
         MediaNodeTypes.Deposit[] memory deposits = new MediaNodeTypes.Deposit[](1);
         deposits[0] = MediaNodeTypes.Deposit({
-            amount: DecimalMath.fromNumber(msg.value),
+            amount: msg.value,
             sender: msg.sender
         });
 
@@ -186,12 +201,6 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
         IMediaNode node = IMediaNode(initiator);
         node.initialize(nodeDetails, address(this));
         return initiator;
-    }
-
-    function _updateMappings(string calldata url, address owner) private {
-        mediaNodeOwnersMap[mediaNodeCount] = owner;
-        mediaNodeUrlsMap[url] = mediaNodeCount;
-        mediaNodeCount++;
     }
 
     function _transferFunds(address nodeAddress) private {

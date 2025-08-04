@@ -26,7 +26,7 @@ library MediaNodeTypes {
     }
 
     struct Deposit {
-        Decimal amount;
+        uint256 amount;
         address sender;
     }
 
@@ -37,7 +37,6 @@ library MediaNodeTypes {
     }
 
     struct UpdateMediaNodeInput {
-        string id;
         uint256 price_per_hour;
         string name;
         string description;
@@ -47,20 +46,7 @@ library MediaNodeTypes {
         uint32 storage_in_gb;
     }
 
-    struct DepositMediaNodeInput {
-        string id;
-    }
-
-    struct DeleteMediaNodeInput {
-        string id;
-    }
-
-    struct GetMediaNodeInput {
-        string id;
-    }
-
     struct MediaNodeView {
-        string id;
         address owner;
         uint256 price_per_hour;
         string name;

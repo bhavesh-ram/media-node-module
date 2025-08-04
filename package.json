@@ -8,11 +8,14 @@
   },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "deploy": "npx hardhat run scripts/deploy.js --network localhost",
+    "deploy": "npx hardhat run scripts/deploy-factory.js --network localhost",
     "compile": "npx hardhat compile",
-    "instantiate": "npx hardhat run scripts/instantiate_factory.js --network localhost",
-    "checkHash": "npx hardhat run tasks/check_hash.js --network localhost",
-    "instantiate-and-get-params": "npx hardhat run scripts/instantiate_and_get_params.js --network localhost"
+    "register-media-node": "npx hardhat run tasks/register_media_node.js --network localhost",
+    "deposit-media-node": "npx hardhat run tasks/deposit_media_node.js --network localhost",
+    "update-media-node": "npx hardhat run tasks/update_media_node.js --network localhost",
+    "delete-media-node": "npx hardhat run tasks/delete_media_node.js --network localhost",
+    "check-factory-params": "npx hardhat run tasks/check_factory_params.js --network localhost",
+    "get-media-node": "npx hardhat run tasks/get_media_node.js --network localhost"
   },
   "keywords": [],
   "author": "",

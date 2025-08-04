@@ -14,6 +14,8 @@ contract MediaNode is IMediaNode, IMediaNodeErrors, IMediaNodeEvents {
     MediaNodeFactoryTypes.Params public mediaNodeFactoryParams;
 
     address public MediaNodeFactoryAddress;
+    
+    MediaNodeTypes.Deposit[] public deposits;
 
     modifier onlyOwner() {
         require(
@@ -31,18 +33,20 @@ contract MediaNode is IMediaNode, IMediaNodeErrors, IMediaNodeEvents {
         _;
     }
 
-    constructor() {
-        // Empty constructor for cloning
-    }
+    constructor() {}
 
     function initialize(MediaNodeTypes.MediaNode memory nodeDetails, address _MediaNodeFactoryAddress) external {
-        // Only allow initialization once
         require(MediaNodeFactoryAddress == address(0), "Already initialized");
         require(_MediaNodeFactoryAddress != address(0), "Invalid factory address");
         
         MediaNodeFactoryAddress = _MediaNodeFactoryAddress;
         node = nodeDetails;
         mediaNodeFactoryParams = MediaNodeFactory(MediaNodeFactoryAddress).getParams();
+        
+        deposits.push(MediaNodeTypes.Deposit({
+            amount: nodeDetails.deposits[0].amount,
+            sender: nodeDetails.deposits[0].sender
+        }));
     }
 
     function updateMediaNode (MediaNodeTypes.UpdateMediaNodeInput calldata input) external onlyOwner {
@@ -81,38 +85,37 @@ contract MediaNode is IMediaNode, IMediaNodeErrors, IMediaNodeEvents {
 
     function depositMediaNode () public payable {
         if (msg.value == 0) {
-            revert IMediaNodeErrors.InvalidDepositAmount(msg.value);
+            revert IMediaNodeErrors.InvalidDepositAmount(msg.value, mediaNodeFactoryParams.min_deposit);
         }
 
         if (msg.value < mediaNodeFactoryParams.min_deposit) {
-            revert IMediaNodeErrors.DepositAmountTooLow(msg.value);
+            revert IMediaNodeErrors.DepositAmountTooLow(msg.value, mediaNodeFactoryParams.min_deposit);
         }
 
-        MediaNodeTypes.Deposit[] memory total_deposits = node.deposits;
-        Decimal memory total_deposited_amount = DecimalMath.fromNumber(0);
+        uint256 total_deposited_amount = 0;
 
-        for (uint256 i=0;i< total_deposits.length; i++) {
-            total_deposited_amount = DecimalMath.add(total_deposited_amount, total_deposits[i].amount);
+        for (uint256 i=0;i< deposits.length; i++) {
+            total_deposited_amount += deposits[i].amount;
         }
 
-        total_deposited_amount = DecimalMath.add(total_deposited_amount, DecimalMath.fromNumber(msg.value));
+        total_deposited_amount += msg.value;
 
-        if (DecimalMath.gt(total_deposited_amount, DecimalMath.fromNumber(mediaNodeFactoryParams.creation_fee)) || total_deposited_amount.value == mediaNodeFactoryParams.creation_fee) {
+        if (total_deposited_amount >= mediaNodeFactoryParams.creation_fee) {
             node.status = MediaNodeTypes.MediaNodeStatus.ACTIVE;
         }
 
         MediaNodeTypes.Deposit memory deposit = MediaNodeTypes.Deposit({
-            amount: DecimalMath.fromNumber(msg.value),
+            amount: msg.value,
             sender: msg.sender
         });
 
-        node.deposits.push(deposit);
+        deposits.push(deposit);
 
         node.updated_at = block.timestamp;
 
         emit IMediaNodeEvents.MediaNodeDeposited(
             node.id,
-            DecimalMath.fromNumber(msg.value),
+            msg.value,
             msg.sender,
             node.status
         );
@@ -123,13 +126,17 @@ contract MediaNode is IMediaNode, IMediaNodeErrors, IMediaNodeEvents {
             revert IMediaNodeErrors.MediaNodeCurrentlyLeased();
         }
 
-        for (uint256 i=0;i< node.deposits.length; i++) {
-            uint256 amount = node.deposits[i].amount.value;
-            (bool success, ) = payable(node.deposits[i].sender).call{value: amount}("");
+        if (node.status == MediaNodeTypes.MediaNodeStatus.DELETED) {
+            revert IMediaNodeErrors.MediaNodeAlreadyDeleted();
+        }
+
+        for (uint256 i=0;i< deposits.length; i++) {
+            uint256 amount = deposits[i].amount;
+            (bool success, ) = payable(deposits[i].sender).call{value: amount}("");
             if (!success) {
                 revert IMediaNodeErrors.RefundFailed();
             }
-            delete node.deposits[i];
+            delete deposits[i];
         }
 
         node.status = MediaNodeTypes.MediaNodeStatus.DELETED;
@@ -144,6 +151,19 @@ contract MediaNode is IMediaNode, IMediaNodeErrors, IMediaNodeEvents {
     }
 
     function getMediaNodeDetails() public view returns (MediaNodeTypes.MediaNode memory) {
-        return node;
+        MediaNodeTypes.MediaNode memory nodeWithDeposits = node;
+        nodeWithDeposits.deposits = deposits;
+        return nodeWithDeposits;
     }
+
+    function getDepositsCount() public view returns (uint256) {
+        return deposits.length;
+    }
+
+    function getDeposit(uint256 index) public view returns (MediaNodeTypes.Deposit memory) {
+        require(index < deposits.length, "Deposit index out of bounds");
+        return deposits[index];
+    }
+
+    receive() external payable {}
 }

@@ -1,0 +1,15 @@
+{
+  "factory-address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+  "media-node-implementation-address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+  "media-node-address": "0xD79aE87F2c003Ec925fB7e9C11585709bfe41473",
+  "network": "localhost",
+  "factory-wallet-address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "media-node-wallet-address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "factory-params": {
+    "creation_fee": 100,
+    "min_lease_hours": 1,
+    "max_lease_hours": 10,
+    "initial_deposit_percentage": 50,
+    "min_deposit": 10
+  }
+}

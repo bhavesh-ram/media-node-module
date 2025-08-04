@@ -9,4 +9,6 @@ interface IMediaNode {
     function deleteMediaNode() external payable;
     function getMediaNodeDetails() external view returns (MediaNodeTypes.MediaNode memory);
     function depositMediaNode() external payable;
+    function getDepositsCount() external view returns (uint256);
+    function getDeposit(uint256 index) external view returns (MediaNodeTypes.Deposit memory);
 }

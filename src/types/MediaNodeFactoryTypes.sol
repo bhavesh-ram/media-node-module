@@ -10,7 +10,7 @@ library MediaNodeFactoryTypes {
         uint256 creation_fee;
         uint256 min_lease_hours;
         uint256 max_lease_hours;
-        Decimal initial_deposit_percentage;
+        uint256 initial_deposit_percentage;
         uint256 min_deposit;
     }
 
