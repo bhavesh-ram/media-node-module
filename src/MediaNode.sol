@@ -31,16 +31,18 @@ contract MediaNode is IMediaNode, IMediaNodeErrors, IMediaNodeEvents {
         _;
     }
 
-    constructor(address _MediaNodeFactoryAddress) {
-        if (_MediaNodeFactoryAddress == address(0)) {
-            revert IMediaNodeErrors.InvalidAddress(_MediaNodeFactoryAddress);
-        }
-        MediaNodeFactoryAddress = _MediaNodeFactoryAddress;
-        mediaNodeFactoryParams = MediaNodeFactory(_MediaNodeFactoryAddress).getParams();
+    constructor() {
+        // Empty constructor for cloning
     }
 
-    function initialize(MediaNodeTypes.MediaNode memory nodeDetails) external isFactoryInitialized {
+    function initialize(MediaNodeTypes.MediaNode memory nodeDetails, address _MediaNodeFactoryAddress) external {
+        // Only allow initialization once
+        require(MediaNodeFactoryAddress == address(0), "Already initialized");
+        require(_MediaNodeFactoryAddress != address(0), "Invalid factory address");
+        
+        MediaNodeFactoryAddress = _MediaNodeFactoryAddress;
         node = nodeDetails;
+        mediaNodeFactoryParams = MediaNodeFactory(MediaNodeFactoryAddress).getParams();
     }
 
     function updateMediaNode (MediaNodeTypes.UpdateMediaNodeInput calldata input) external onlyOwner {

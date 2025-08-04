@@ -35,7 +35,7 @@ async function main() {
       100,        // creation_fee
       1,          // min_lease_hours
       10,         // max_lease_hours
-      { value: 500000 },  // initial_deposit_percentage (50%)
+      { value: 500000 },  // initial_deposit_percentage (50% = 500000 / 1000000)
       10          // min_deposit
     );
 

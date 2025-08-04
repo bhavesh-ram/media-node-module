@@ -4,7 +4,7 @@ pragma solidity ^0.8.24;
 import {MediaNodeTypes} from "../types/MediaNodeTypes.sol";
 
 interface IMediaNode {
-    function initialize(MediaNodeTypes.MediaNode memory nodeDetails) external;
+    function initialize(MediaNodeTypes.MediaNode memory nodeDetails, address _MediaNodeFactoryAddress) external;
     function updateMediaNode(MediaNodeTypes.UpdateMediaNodeInput calldata input) external;
     function deleteMediaNode() external payable;
     function getMediaNodeDetails() external view returns (MediaNodeTypes.MediaNode memory);

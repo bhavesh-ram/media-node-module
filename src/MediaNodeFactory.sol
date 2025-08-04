@@ -14,12 +14,14 @@ import {IMediaNode} from "./interfaces/IMediaNode.sol";
 contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, IMediaNodeEvents {
 
     address public contractOwner;
+    address public mediaNodeImplementation;
     bool private _instantiated;
 
     MediaNodeFactoryTypes.Params public params;
 
     mapping(uint256 => address) public mediaNodeOwnersMap;
     mapping(string => uint256) public mediaNodeUrlsMap;
+    mapping(uint256 => address) public mediaNodeContractAddressesMap;
 
     uint256 public mediaNodeCount = 1;
 
@@ -39,8 +41,9 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
         _;
     }
 
-    constructor(address _contractOwner) {
+    constructor(address _contractOwner, address _mediaNodeImplementation) {
         contractOwner = _contractOwner;
+        mediaNodeImplementation = _mediaNodeImplementation;
         _instantiated = false;
     }
 
@@ -66,7 +69,7 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
         if (min_lease_hours > max_lease_hours) {
             revert IMediaNodeFactoryErrors.InvalidMinLeaseHours(min_lease_hours);
         }
-        if (initial_deposit_percentage.value > 1) {
+        if (initial_deposit_percentage.value < 1) {
             revert IMediaNodeFactoryErrors.InvalidInitialDepositPercentage(initial_deposit_percentage);
         }
         if (min_deposit == 0) {
@@ -99,6 +102,7 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
         MediaNodeTypes.MediaNode memory nodeDetails = _createNodeDetails(input, id, status);
         
         address nodeAddress = _deployAndInitializeNode(nodeDetails);
+        mediaNodeContractAddressesMap[id] = nodeAddress;
         _updateMappings(input.url, msg.sender);
         
         _transferFunds(nodeAddress);
@@ -178,9 +182,9 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
     }
 
     function _deployAndInitializeNode(MediaNodeTypes.MediaNode memory nodeDetails) private returns (address) {
-        address initiator = Clones.clone(contractOwner);
+        address initiator = Clones.clone(mediaNodeImplementation);
         IMediaNode node = IMediaNode(initiator);
-        node.initialize(nodeDetails);
+        node.initialize(nodeDetails, address(this));
         return initiator;
     }
 
@@ -226,3 +230,6 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
         return params;
     }
 }
+
+// ["1", "10", "bhavesh", "chillar vinay", "abc", ["2", "10", "20"]]
+// 100,1,10,[10],10
