@@ -126,9 +126,9 @@ contract MediaNodeFactory is IMediaNodeFactoryEvents, IMediaNodeFactoryErrors, I
     function _validateRegistrationInput(MediaNodeFactoryTypes.NewMediaNodeRegistration calldata input) private view {
         Decimal memory creation_fee_decimal = DecimalMath.fromNumber(params.creation_fee);
         Decimal memory amount_decimal = DecimalMath.fromNumber(msg.value);
-        Decimal memory min_required_deposit = DecimalMath.div(
+        Decimal memory min_required_deposit = DecimalMath.mul(
             creation_fee_decimal, 
-            DecimalMath.fromNumber(params.initial_deposit_percentage)
+            DecimalMath.div(DecimalMath.fromNumber(params.initial_deposit_percentage), DecimalMath.fromNumber(100))
         );
         if (amount_decimal.value < min_required_deposit.value) {
             revert IMediaNodeFactoryErrors.InvalidDeposit(msg.value, DecimalMath.floor(min_required_deposit));
